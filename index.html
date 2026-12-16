@@ -560,7 +560,7 @@
           </div>
           <div class="form-group">
             <label>Supabase Anon Key (pública)</label>
-            <input type="password" id="admSupabaseAnonKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off" />
+            <input type="text" id="admSupabaseAnonKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off" spellcheck="false" />
           </div>
           <div class="form-group">
             <label>Workspace / ID</label>
@@ -1339,9 +1339,6 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
     saveState();
     updateUI();
     renderLogs();
-    if (getCloudUrl()) {
-      pullStateFromCloud(false);
-    }
   }
 
 
@@ -1492,7 +1489,7 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
     updateUI();
     renderLogs();
     if (getCloudUrl()) {
-      pullStateFromCloud(false);
+      pushStateToCloud(false);
     }
   }
 
@@ -1503,7 +1500,7 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
     updateUI();
     renderLogs();
     if (getCloudUrl()) {
-      pullStateFromCloud(false);
+      pushStateToCloud(false);
     }
   }
 
