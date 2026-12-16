@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>TSCL – Cronómetro de Soporte TI | MOTOSPORTIRE S.A. (GitHub + Nube)</title>
+<title>TSCL – Cronómetro de Soporte TI | MOTOSPORTIRE S.A.</title>
 <style>
   :root {
     --bg: #0f1115;
@@ -283,6 +283,28 @@
     background: #313b4d;
     color: #fff;
   }
+  .chip-solicitante {
+    background: #1b2230;
+    border: 1px solid #334155;
+    color: #cbd5e1;
+    padding: 3px 9px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .chip-solicitante:hover {
+    background: #273247;
+    border-color: #7dd3fc;
+    color: #ffffff;
+  }
+  .chip-solicitante.active {
+    background: rgba(37, 99, 235, 0.25);
+    border-color: #60a5fa;
+    color: #93c5fd;
+  }
+
 
   .admin-bar {
     background: #131720;
@@ -382,6 +404,8 @@
     display: none !important;
   }
 
+
+  /* === AJUSTES RESPONSIVE PARA GOOGLE SITES (ANCHO COMPLETO + SIN DOBLE SCROLL) === */
   html, body {
     width: 100% !important;
     max-width: 100% !important;
@@ -414,6 +438,7 @@
     .kpi-grid { grid-template-columns: 1fr !important; }
     .timer-display { font-size: 1.85rem !important; letter-spacing: 1px !important; }
   }
+
 </style>
 </head>
 <body>
@@ -431,6 +456,8 @@
     <div class="badge" id="statusBadge">● EN ESPERA</div>
   </header>
 
+  
+  <!-- BARRA PANEL ADMIN + GOOGLE SITES -->
   <div class="admin-bar" id="adminTopBar">
     <div class="admin-bar-title">
       <span class="admin-pill" id="adminStatusPill">🔒 Modo Vista / Cliente</span>
@@ -439,12 +466,16 @@
       </span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button type="button" class="btn-sec" style="padding:7px 10px; font-size:0.78rem;" id="btnQuickSync" onclick="pullStateFromCloud(true)" title="Traer datos actualizados desde Google Apps Script">
+        ☁ Sync Nube
+      </button>
       <button type="button" class="btn-sec" style="padding:7px 12px; font-size:0.8rem;" id="btnToggleAdminPanel" onclick="handleAdminButtonClick()">
         ⚙ Panel Admin
       </button>
     </div>
   </div>
 
+  <!-- PANEL ADMIN EXPANDIBLE -->
   <div class="admin-panel-drawer" id="adminPanelDrawer">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
       <div>
@@ -466,6 +497,7 @@
       <button type="button" class="admin-tab-btn" data-tab="tabGoogleSites" onclick="switchAdminTab('tabGoogleSites', this)">4. Guía Google Sites</button>
     </div>
 
+    <!-- TAB 1: ENCABEZADO Y CONTRATO -->
     <div class="admin-tab-content active" id="tabGeneral">
       <div class="admin-grid-3">
         <div class="form-group">
@@ -478,7 +510,7 @@
         </div>
         <div class="form-group">
           <label>Bolsa Mensual Base (h)</label>
-          <input type="number" id="admBolsaHoras" step="0.25" min="0" max="200" />
+          <input type="number" id="admBolsaHoras" step="0.25" min="0" max="999" />
         </div>
       </div>
       <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -486,6 +518,7 @@
       </div>
     </div>
 
+    <!-- TAB 2: SEDES, MODALIDADES Y SOLICITANTE -->
     <div class="admin-tab-content" id="tabListas">
       <div class="admin-grid-3">
         <div class="form-group">
@@ -498,7 +531,8 @@
         </div>
         <div class="form-group">
           <label>Solicitante por Defecto</label>
-          <input type="text" id="admSolicitanteDefault" />
+          <input type="text" id="admSolicitanteDefault" list="solicitantesSugeridos" />
+          <div id="admSolicitantesGuardados" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"></div>
           <label style="margin-top:8px;">Regla de Redondeo por Defecto</label>
           <select id="admRedondeoDefault">
             <option value="ceil15">Fracción de 15 min hacia arriba (mín. 0,25 h)</option>
@@ -512,7 +546,21 @@
       </div>
     </div>
 
+    <!-- TAB 3: RESPALDO JSON Y PIN -->
     <div class="admin-tab-content" id="tabRespaldo">
+      <div class="admin-group-cloud" style="background:var(--panel-2); border:1px solid #334155; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="color:#7dd3fc; font-size:0.86rem;">☁ Sincronización en la Nube (Google Apps Script / Sheets)</strong>
+          <span id="cloudSyncStatus" style="font-size:0.78rem; color:var(--muted);">Listo para configurar URL</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="url" id="admCloudUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:240px;" />
+          <button type="button" class="btn-start" style="padding:8px 12px; font-size:0.8rem;" onclick="saveCloudUrlAndPull()">💾 Guardar y Traer Nube</button>
+          <button type="button" class="btn-sec" style="padding:8px 12px; font-size:0.8rem;" onclick="pushStateToCloud(true)">⬆ Subir Ahora</button>
+          <button type="button" class="btn-sec" style="padding:8px 12px; font-size:0.8rem;" onclick="pullStateFromCloud(true)">⬇ Descargar Nube</button>
+        </div>
+      </div>
+
       <div class="admin-grid-3" style="margin-bottom:12px;">
         <div class="form-group">
           <label>PIN del Panel Admin (vacío = sin PIN)</label>
@@ -542,6 +590,7 @@
       </div>
     </div>
 
+    <!-- TAB 4: GUIA GOOGLE SITES -->
     <div class="admin-tab-content" id="tabGoogleSites">
       <div style="font-size:0.86rem; color:#e2e8f0; line-height:1.55;">
         <p style="margin-top:0;"><strong>Cómo subirlo a Google Sites:</strong></p>
@@ -558,66 +607,6 @@
     </div>
   </div>
 
-  <div class="card" id="cloudSyncCard" style="margin-bottom:18px; border-left:4px solid #22c55e;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-      <div>
-        <h2 style="border:none; margin:0; padding:0; color:#86efac;">☁ Sincronización en la Nube (GitHub Pages + Supabase)</h2>
-        <p style="margin:3px 0 0; font-size:0.82rem; color:var(--muted);" id="cloudStatusText">
-          Modo local activo (<code>localStorage</code>). Configurá URL y Anon Key de Supabase para sincronizar entre dispositivos.
-        </p>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn-sec" style="padding:7px 11px; font-size:0.8rem;" onclick="toggleCloudConfig()">⚙ Configurar Nube</button>
-        <button type="button" class="btn-sec" style="padding:7px 11px; font-size:0.8rem;" onclick="pullFromCloud(true)">⬇ Cargar Nube</button>
-        <button type="button" class="btn-start" style="padding:7px 11px; font-size:0.8rem;" onclick="pushToCloud(true)">⬆ Subir a Nube</button>
-      </div>
-    </div>
-
-    <div id="cloudConfigBox" style="display:none; background:#11141b; border:1px solid var(--border); border-radius:10px; padding:14px; margin-top:10px;">
-      <div class="form-grid">
-        <div class="form-group">
-          <label>Supabase Project URL</label>
-          <input type="text" id="cfgSupaUrl" placeholder="https://TU-PROYECTO.supabase.co" />
-        </div>
-        <div class="form-group">
-          <label>Supabase Anon Key (Publishable)</label>
-          <input type="password" id="cfgSupaKey" placeholder="eyJhbGciOi..." />
-        </div>
-        <div class="form-group">
-          <label>ID de Workspace / Cliente</label>
-          <input type="text" id="cfgWorkspaceId" placeholder="motosportire-tscl" />
-        </div>
-        <div class="form-group" style="justify-content:flex-end;">
-          <label>Auto-sincronizar al guardar/editar</label>
-          <div style="display:flex; align-items:center; gap:8px; padding-top:4px;">
-            <input type="checkbox" id="cfgAutoSync" style="width:18px; height:18px;" />
-            <span style="font-size:0.84rem; color:#e2e8f0;">Activar guardado automático en la nube</span>
-          </div>
-        </div>
-      </div>
-      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="btn-start" style="padding:8px 13px; font-size:0.82rem;" onclick="saveCloudConfig()">💾 Guardar Ajustes Nube</button>
-        <button type="button" class="btn-sec" style="padding:8px 13px; font-size:0.82rem;" onclick="copySqlSetup()">📋 Copiar SQL para Supabase</button>
-        <span style="font-size:0.78rem; color:var(--muted);">
-          Tip: si querés, también podés pre-cargar URL/Key/Workspace directo en el código antes de subir a GitHub.
-        </span>
-      </div>
-      <textarea id="sqlSetupBox" class="code-box" readonly style="margin-top:10px; min-height:95px;">create table if not exists public.tscl_cronometro_state (
-  workspace_id text primary key,
-  payload jsonb not null,
-  updated_at timestamptz not null default now()
-);
-
-alter table public.tscl_cronometro_state enable row level security;
-
-create policy "allow_all_workspace_temp"
-on public.tscl_cronometro_state
-for all
-using (true)
-with check (true);</textarea>
-    </div>
-  </div>
-
   <div class="kpi-grid">
     <div class="kpi">
       <div class="lbl">Bolsa Disponible Mes (h)</div>
@@ -625,26 +614,27 @@ with check (true);</textarea>
       <div class="sub">Base 8.00 h + arrastre editable</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Consumido Facturable</div>
+      <div class="lbl">Consumido Acumulado</div>
       <div class="val" id="kpiConsumido">0.00 h</div>
       <div class="sub" id="kpiMinReales">0 min reales acumulados</div>
     </div>
     <div class="kpi ok" id="kpiSaldoCard">
-      <div class="lbl">Saldo Restante Bolsa</div>
+      <div class="lbl" id="kpiSaldoLbl">Saldo Restante Bolsa</div>
       <div class="val" id="kpiSaldo">8.00 h</div>
       <div class="sub" id="kpiAlerta">Dentro de bolsa mensual</div>
     </div>
     <div class="kpi">
       <div class="lbl">Configuración Bolsa</div>
       <div style="display:flex; gap:6px; margin-top:6px; align-items:center;">
-        <input type="number" id="bolsaTotalInput" step="0.25" min="0" max="24" value="8.00" style="width:95px; font-weight:700;" title="Bolsa total disponible (hasta 24h con arrastre)" />
+        <input type="number" id="bolsaTotalInput" step="0.25" min="0" max="999" value="8.00" style="width:95px; font-weight:700;" title="Bolsa total disponible (editable sin límite)" />
         <button class="btn-sec" onclick="actualizarBolsa()" style="padding:8px 10px; font-size:0.8rem;">Aplicar</button>
       </div>
-      <div class="sub">Máx. acumulado: 24.00 h</div>
+      <div class="sub">Sin límite de horas</div>
     </div>
   </div>
 
   <div class="main-grid">
+    <!-- CRONOMETRO REAL + AJUSTE MANUAL -->
     <div class="card">
       <h2>1. Cronómetro y Ajuste Manual de Tiempo</h2>
       <div class="timer-box" id="timerBox">
@@ -665,7 +655,7 @@ with check (true);</textarea>
 
           <div class="manual-set-row">
             <span>Fijar exacto:</span>
-            <input type="number" id="setHrs" class="mini-num" min="0" max="99" value="0" aria-label="Horas" />
+            <input type="number" id="setHrs" class="mini-num" min="0" max="999" value="0" aria-label="Horas" />
             <span>h</span>
             <input type="number" id="setMins" class="mini-num" min="0" max="59" value="0" aria-label="Minutos" />
             <span>m</span>
@@ -684,6 +674,7 @@ with check (true);</textarea>
       </div>
     </div>
 
+    <!-- DATOS DE LA SESION -->
     <div class="card">
       <h2>2. Detalle de la Atención</h2>
       <div class="form-grid">
@@ -706,7 +697,9 @@ with check (true);</textarea>
         </div>
         <div class="form-group">
           <label>Solicitante</label>
-          <input type="text" id="inpSolicitante" placeholder="Ej. Marlon Castillo / Yojan" value="Marlon Castillo" />
+          <input type="text" id="inpSolicitante" list="solicitantesSugeridos" placeholder="Ej. Marlon Castillo / Yojan" value="Marlon Castillo" />
+          <datalist id="solicitantesSugeridos"></datalist>
+          <div id="solicitantesQuickChips" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;"></div>
         </div>
         <div class="form-group">
           <label>Regla de Redondeo (Cláusula 2)</label>
@@ -728,11 +721,13 @@ with check (true);</textarea>
     </div>
   </div>
 
+  <!-- COMENTARIO ANCHO A TODO EL ANCHO DEL CONTENEDOR -->
   <div class="card comment-card">
     <h2>Comentario / Notas Detalladas de lo que se Hizo</h2>
     <textarea id="inpComentario" class="comment-textarea" placeholder="Escribí aquí con comodidad qué se revisó, qué cambios se aplicaron en red/PBX/servidores/equipos, hallazgos, usuarios atendidos o pendientes..."></textarea>
   </div>
 
+  <!-- HISTORIAL -->
   <div class="card">
     <div class="toolbar">
       <h2 style="border:none; margin:0; padding:0;">3. Bitácora de Sesiones Registradas</h2>
@@ -759,11 +754,13 @@ with check (true);</textarea>
           </tr>
         </thead>
         <tbody id="tbodyLogs"></tbody>
+        <tfoot id="tfootLogs"></tfoot>
       </table>
     </div>
   </div>
 </div>
 
+<!-- MODAL EDICION COMPLETA DE REGISTRO -->
 <div class="modal-backdrop" id="editModalBackdrop" onclick="if(event.target===this) closeEditModal()">
   <div class="modal-box">
     <div class="modal-header">
@@ -850,6 +847,1194 @@ with check (true);</textarea>
   </div>
 </div>
 
+
 <script>
   const STORAGE_KEY = 'tscl_motosportire_timer_v8_gsites';
-  const LOGO_DATA_URI = 'data:image/png;base64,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
+  const LOGO_DATA_URI = 'data:image/png;base64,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';
+
+  let state = {
+    running: false,
+    startEpoch: null,
+    accumulatedMs: 0,
+    firstStartStr: '--:--',
+    draftComment: '',
+    draftDetalle: '',
+    bolsaHoras: 8.0,
+    logs: []
+  };
+  let intervalId = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+        || localStorage.getItem('tscl_motosportire_timer_v4')
+        || localStorage.getItem('tscl_motosportire_timer_v3')
+        || localStorage.getItem('tscl_motosportire_timer_v2')
+        || localStorage.getItem('tscl_motosportire_timer_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed };
+      }
+    } catch (e) {
+      console.warn('No se pudo cargar estado previo:', e);
+    }
+
+    // Si quedó marcado como running al recargar/abrir un archivo nuevo sin startEpoch válido, normalizar con seguridad
+    if (state.running && !state.startEpoch) {
+      state.running = false;
+      state.accumulatedMs = 0;
+      state.firstStartStr = '--:--';
+    }
+
+    document.getElementById('bolsaTotalInput').value = Number(state.bolsaHoras || 8).toFixed(2);
+    document.getElementById('inpComentario').value = state.draftComment || '';
+    document.getElementById('inpDetalle').value = state.draftDetalle || '';
+
+    document.getElementById('inpComentario').addEventListener('input', (e) => {
+      state.draftComment = e.target.value;
+      saveState();
+    });
+    document.getElementById('inpDetalle').addEventListener('input', (e) => {
+      state.draftDetalle = e.target.value;
+      saveState();
+    });
+    document.getElementById('inpSolicitante').addEventListener('change', (e) => {
+      if (recordSolicitanteQuickAccess(e.target.value, false)) {
+        saveState();
+        renderSolicitantesQuickUI();
+      }
+    });
+    document.getElementById('inpSolicitante').addEventListener('input', () => {
+      renderSolicitantesQuickUI();
+    });
+
+    ensureAdminDefaults();
+    applyAdminConfigToDOM();
+    if (state.running && state.startEpoch) {
+      startLoop();
+    }
+    updateUI();
+    renderLogs();
+    if (getCloudUrl()) {
+      pullStateFromCloud(false);
+    }
+  }
+
+  let cloudPushTimeout = null;
+
+  function getCloudUrl() {
+    return (state && state.admin && state.admin.cloudUrl) ? String(state.admin.cloudUrl).trim() : '';
+  }
+
+  function setCloudStatus(msg, color) {
+    const el = document.getElementById('cloudSyncStatus');
+    if (el) {
+      el.textContent = msg;
+      el.style.color = color || '#94a3b8';
+    }
+  }
+
+  function saveState(skipCloudPush) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+    if (!skipCloudPush) {
+      scheduleCloudPush();
+    }
+  }
+
+  function scheduleCloudPush() {
+    const url = getCloudUrl();
+    if (!url) return;
+    if (cloudPushTimeout) clearTimeout(cloudPushTimeout);
+    cloudPushTimeout = setTimeout(() => {
+      pushStateToCloud(false);
+    }, 350);
+  }
+
+  function buildPortableStateForCloud() {
+    const { running, startEpoch, accumulatedMs, firstStartStr, ...portable } = state;
+    return {
+      ...portable,
+      running: false,
+      startEpoch: null,
+      accumulatedMs: 0,
+      firstStartStr: '--:--',
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  async function pushStateToCloud(showAlert) {
+    const url = getCloudUrl();
+    if (!url) {
+      if (showAlert) alert('Primero configurá la URL de Google Apps Script (/exec) en Panel Admin → Respaldo JSON y PIN.');
+      return;
+    }
+    try {
+      setCloudStatus('Subiendo cambios a la nube...', '#fbbf24');
+      const payload = buildPortableStateForCloud();
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ state: payload })
+      });
+      setCloudStatus('Sincronizado con la nube (' + nowTimeStr() + ')', '#4ade80');
+      if (showAlert) alert('Datos enviados a Google Apps Script / Sheets correctamente.');
+    } catch (err) {
+      setCloudStatus('Error al subir a la nube: ' + err.message, '#f87171');
+      if (showAlert) alert('No se pudo subir a la nube: ' + err.message);
+    }
+  }
+
+  async function pullStateFromCloud(showAlert) {
+    const url = getCloudUrl();
+    if (!url) {
+      if (showAlert) alert('Primero configurá la URL de Google Apps Script (/exec) en Panel Admin → Respaldo JSON y PIN.');
+      return;
+    }
+    try {
+      setCloudStatus('Consultando nube...', '#fbbf24');
+      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+      const data = await res.json();
+      if (data && data.ok && data.state && typeof data.state === 'object') {
+        const cloudHasData = Array.isArray(data.state.logs) || typeof data.state.bolsaHoras === 'number' || (data.state.admin && data.state.admin.titulo);
+        if (!cloudHasData) {
+          setCloudStatus('Nube conectada (vacía). Subiendo estado actual...', '#93c5fd');
+          if (state.logs && state.logs.length) {
+            await pushStateToCloud(false);
+          }
+          if (showAlert) alert('Conexión verificada con el Web App de Apps Script (la nube estaba vacía).');
+          return;
+        }
+        const keepCloudUrl = getCloudUrl();
+        const activeRun = {
+          running: state.running,
+          startEpoch: state.startEpoch,
+          accumulatedMs: state.accumulatedMs,
+          firstStartStr: state.firstStartStr,
+          draftComment: state.draftComment,
+          draftDetalle: state.draftDetalle
+        };
+        state = {
+          ...state,
+          ...data.state,
+          ...activeRun,
+          admin: {
+            ...(state.admin || {}),
+            ...(data.state.admin || {}),
+            cloudUrl: keepCloudUrl || (data.state.admin && data.state.admin.cloudUrl) || ''
+          }
+        };
+        ensureAdminDefaults();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        document.getElementById('bolsaTotalInput').value = Number(state.bolsaHoras || 8).toFixed(2);
+        applyAdminConfigToDOM();
+        if (document.getElementById('admCloudUrl')) {
+          document.getElementById('admCloudUrl').value = getCloudUrl();
+        }
+        refreshJsonBox();
+        updateUI();
+        renderLogs();
+        setCloudStatus('Nube cargada (' + nowTimeStr() + ')', '#4ade80');
+        if (showAlert) alert('Datos sincronizados desde la nube.');
+      } else {
+        setCloudStatus('Nube sin datos guardados aún', '#94a3b8');
+        if (showAlert) alert('La nube respondió pero aún no tiene registros guardados.');
+      }
+    } catch (err) {
+      setCloudStatus('Error al leer nube: ' + err.message, '#f87171');
+      if (showAlert) alert('No se pudo leer desde la nube: ' + err.message);
+    }
+  }
+
+  function saveCloudUrlAndPull() {
+    ensureAdminDefaults();
+    const url = document.getElementById('admCloudUrl').value.trim();
+    state.admin.cloudUrl = url;
+    state.admin.cloudUrlCleared = !url;
+    saveState(true);
+    if (url) {
+      pullStateFromCloud(true);
+    } else {
+      setCloudStatus('URL vacía (modo local)', '#94a3b8');
+    }
+  }
+
+  function getElapsedMs() {
+    if (state.running && state.startEpoch) {
+      return Math.max(0, state.accumulatedMs + (Date.now() - state.startEpoch));
+    }
+    return Math.max(0, Number(state.accumulatedMs) || 0);
+  }
+
+  function setElapsedMs(targetMs) {
+    const clamped = Math.max(0, Math.round(Number(targetMs) || 0));
+    if (clamped > 0 && state.firstStartStr === '--:--') {
+      state.firstStartStr = nowTimeStr();
+    }
+    if (clamped === 0 && !state.running) {
+      state.firstStartStr = '--:--';
+    }
+    if (state.running) {
+      state.accumulatedMs = clamped;
+      state.startEpoch = Date.now();
+    } else {
+      state.accumulatedMs = clamped;
+      state.startEpoch = null;
+    }
+    saveState();
+    updateUI();
+  }
+
+  function adjustTimeMinutes(deltaMins) {
+    const current = getElapsedMs();
+    setElapsedMs(current + (Number(deltaMins) * 60000));
+  }
+
+  function applyExactTime() {
+    const h = Math.max(0, parseInt(document.getElementById('setHrs').value || '0', 10) || 0);
+    const m = Math.max(0, Math.min(59, parseInt(document.getElementById('setMins').value || '0', 10) || 0));
+    const s = Math.max(0, Math.min(59, parseInt(document.getElementById('setSecs').value || '0', 10) || 0));
+    const totalMs = ((h * 3600) + (m * 60) + s) * 1000;
+    setElapsedMs(totalMs);
+  }
+
+  function formatHMS(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+  }
+
+  function calcBillableHours(ms) {
+    if (ms <= 0) return 0;
+    const mins = ms / 60000;
+    const mode = document.getElementById('inpRedondeo').value;
+    if (mode === 'exact') return Math.round((mins / 60) * 100) / 100;
+    if (mode === 'nearest15') {
+      const q = Math.max(1, Math.round(mins / 15));
+      return q * 0.25;
+    }
+    const q = Math.max(1, Math.ceil(mins / 15));
+    return q * 0.25;
+  }
+
+  function nowTimeStr() {
+    const d = new Date();
+    return d.toTimeString().slice(0, 5);
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function startLoop() {
+    if (intervalId) clearInterval(intervalId);
+    intervalId = setInterval(() => {
+      updateUI();
+    }, 250);
+  }
+
+  function startTimer() {
+    if (state.running) return;
+    if ((Number(state.accumulatedMs) || 0) === 0) {
+      state.firstStartStr = nowTimeStr();
+    }
+    state.running = true;
+    state.startEpoch = Date.now();
+    saveState();
+    startLoop();
+    updateUI();
+  }
+
+  function pauseTimer() {
+    if (!state.running) return;
+    if (state.startEpoch) {
+      state.accumulatedMs = Math.max(0, (Number(state.accumulatedMs) || 0) + (Date.now() - state.startEpoch));
+    }
+    state.running = false;
+    state.startEpoch = null;
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    saveState();
+    updateUI();
+  }
+
+  function resetTimer() {
+    if (!confirm('¿Reiniciar el cronómetro actual sin guardar?')) return;
+    state.running = false;
+    state.startEpoch = null;
+    state.accumulatedMs = 0;
+    state.firstStartStr = '--:--';
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    saveState();
+    updateUI();
+  }
+
+  function finishAndSave() {
+    const elapsed = getElapsedMs();
+    if (elapsed < 1000) return;
+    if (state.running) {
+      if (state.startEpoch) {
+        state.accumulatedMs = Math.max(0, (Number(state.accumulatedMs) || 0) + (Date.now() - state.startEpoch));
+      }
+      state.running = false;
+      state.startEpoch = null;
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    }
+    const endStr = nowTimeStr();
+    const realMins = Math.round((elapsed / 60000) * 10) / 10;
+    const billable = calcBillableHours(elapsed);
+    const motivo = document.getElementById('inpDetalle').value.trim() || 'Soporte técnico remoto / gestión TI';
+    const comentario = document.getElementById('inpComentario').value.trim() || 'Sin comentario adicional registrado.';
+
+    const entry = {
+      id: 'SES-' + String(state.logs.length + 1).padStart(3, '0'),
+      fecha: todayStr(),
+      modalidad: document.getElementById('inpModalidad').value,
+      sede: document.getElementById('inpSede').value,
+      solicitante: (() => {
+        const val = document.getElementById('inpSolicitante').value.trim() || 'Gerencia';
+        recordSolicitanteQuickAccess(val, false);
+        return val;
+      })(),
+      inicio: state.firstStartStr === '--:--' ? endStr : state.firstStartStr,
+      fin: endStr,
+      tiempoHMS: formatHMS(elapsed),
+      minutosReales: realMins,
+      horasFacturables: billable,
+      detalle: motivo,
+      comentario: comentario
+    };
+
+    state.logs.unshift(entry);
+    state.accumulatedMs = 0;
+    state.firstStartStr = '--:--';
+    state.draftComment = '';
+    state.draftDetalle = '';
+    document.getElementById('inpDetalle').value = '';
+    document.getElementById('inpComentario').value = '';
+    saveState();
+    updateUI();
+    renderLogs();
+    if (getCloudUrl()) {
+      pullStateFromCloud(false);
+    }
+  }
+
+
+  let editingLogIndex = null;
+
+  function parseHMSToSeconds(hmsStr) {
+    const parts = String(hmsStr || '00:00:00').trim().split(':').map(n => parseInt(n, 10));
+    if (parts.some(n => isNaN(n) || n < 0)) return null;
+    if (parts.length === 3) {
+      return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+    }
+    if (parts.length === 2) {
+      return (parts[0] * 60) + parts[1];
+    }
+    if (parts.length === 1) {
+      return parts[0];
+    }
+    return null;
+  }
+
+  function secondsToHMS(totalSec) {
+    const clamped = Math.max(0, Math.floor(Number(totalSec) || 0));
+    const h = Math.floor(clamped / 3600);
+    const m = Math.floor((clamped % 3600) / 60);
+    const s = clamped % 60;
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+  }
+
+  function calcBillableFromMinutes(mins) {
+    if (mins <= 0) return 0;
+    const mode = document.getElementById('inpRedondeo').value;
+    if (mode === 'exact') return Math.round((mins / 60) * 100) / 100;
+    if (mode === 'nearest15') {
+      const q = Math.max(1, Math.round(mins / 15));
+      return q * 0.25;
+    }
+    const q = Math.max(1, Math.ceil(mins / 15));
+    return q * 0.25;
+  }
+
+  function syncMinutesFromHMS() {
+    const sec = parseHMSToSeconds(document.getElementById('editTiempoHMS').value);
+    if (sec === null) {
+      alert('Formato de tiempo inválido. Usá HH:MM:SS (ej. 00:45:00).');
+      return;
+    }
+    document.getElementById('editTiempoHMS').value = secondsToHMS(sec);
+    const mins = Math.round((sec / 60) * 10) / 10;
+    document.getElementById('editMinutosReales').value = mins.toFixed(1);
+    document.getElementById('editHorasFacturables').value = calcBillableFromMinutes(mins).toFixed(2);
+  }
+
+  function syncFromMinutes() {
+    const mins = Math.max(0, parseFloat(document.getElementById('editMinutosReales').value || '0') || 0);
+    const sec = Math.round(mins * 60);
+    document.getElementById('editTiempoHMS').value = secondsToHMS(sec);
+    document.getElementById('editMinutosReales').value = (Math.round(mins * 10) / 10).toFixed(1);
+    document.getElementById('editHorasFacturables').value = calcBillableFromMinutes(mins).toFixed(2);
+  }
+
+  function editComment(idx) {
+    const item = state.logs[idx];
+    if (!item) return;
+    editingLogIndex = idx;
+    document.getElementById('editModalTitle').textContent = '✎ Modificar Registro (' + (item.id || ('SES-' + (idx + 1))) + ')';
+    document.getElementById('editId').value = item.id || ('SES-' + String(idx + 1).padStart(3, '0'));
+    document.getElementById('editFecha').value = item.fecha || todayStr();
+    document.getElementById('editModalidad').value = item.modalidad || 'Remoto';
+    document.getElementById('editSede').value = item.sede || 'Alajuela – Coyol';
+    document.getElementById('editSolicitante').value = item.solicitante || '';
+    document.getElementById('editInicio').value = (item.inicio && item.inicio.length === 5) ? item.inicio : '';
+    document.getElementById('editFin').value = (item.fin && item.fin.length === 5) ? item.fin : '';
+    document.getElementById('editTiempoHMS').value = item.tiempoHMS || '00:00:00';
+    document.getElementById('editMinutosReales').value = Number(item.minutosReales || 0).toFixed(1);
+    document.getElementById('editHorasFacturables').value = Number(item.horasFacturables || 0).toFixed(2);
+    document.getElementById('editDetalle').value = item.detalle || '';
+    document.getElementById('editComentario').value = item.comentario || '';
+
+    ['editId','editFecha','editModalidad','editSede','editSolicitante','editInicio','editFin','editTiempoHMS','editMinutosReales','editHorasFacturables','editDetalle','editComentario'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.disabled = false; el.readOnly = false; }
+    });
+    const backdrop = document.getElementById('editModalBackdrop');
+    backdrop.classList.add('open');
+    const comEl = document.getElementById('editComentario');
+    if (comEl) setTimeout(() => comEl.focus(), 40);
+  }
+
+  function closeEditModal() {
+    editingLogIndex = null;
+    document.getElementById('editModalBackdrop').classList.remove('open');
+  }
+
+  function saveEditedLog() {
+    if (editingLogIndex === null || !state.logs[editingLogIndex]) return;
+    const item = state.logs[editingLogIndex];
+
+    const hmsRaw = document.getElementById('editTiempoHMS').value.trim();
+    const secParsed = parseHMSToSeconds(hmsRaw);
+    let minsVal = parseFloat(document.getElementById('editMinutosReales').value);
+    let hmsFinal = hmsRaw;
+
+    if (secParsed !== null && (isNaN(minsVal) || hmsRaw !== item.tiempoHMS)) {
+      hmsFinal = secondsToHMS(secParsed);
+      if (isNaN(minsVal)) {
+        minsVal = Math.round((secParsed / 60) * 10) / 10;
+      }
+    } else if (!isNaN(minsVal) && secParsed === null) {
+      hmsFinal = secondsToHMS(Math.round(minsVal * 60));
+    }
+
+    if (isNaN(minsVal) || minsVal < 0) {
+      minsVal = secParsed !== null ? Math.round((secParsed / 60) * 10) / 10 : 0;
+    }
+
+    let horasVal = parseFloat(document.getElementById('editHorasFacturables').value);
+    if (isNaN(horasVal) || horasVal < 0) {
+      horasVal = calcBillableFromMinutes(minsVal);
+    }
+
+    item.id = document.getElementById('editId').value.trim() || item.id || ('SES-' + String(editingLogIndex + 1).padStart(3, '0'));
+    item.fecha = document.getElementById('editFecha').value || item.fecha || todayStr();
+    item.modalidad = document.getElementById('editModalidad').value;
+    item.sede = document.getElementById('editSede').value;
+    item.solicitante = document.getElementById('editSolicitante').value.trim() || 'Gerencia';
+    item.inicio = document.getElementById('editInicio').value || item.inicio || '--:--';
+    item.fin = document.getElementById('editFin').value || item.fin || '--:--';
+    item.tiempoHMS = hmsFinal || '00:00:00';
+    item.minutosReales = Math.round(minsVal * 10) / 10;
+    item.horasFacturables = Math.round(horasVal * 100) / 100;
+    item.detalle = document.getElementById('editDetalle').value.trim() || 'Soporte técnico remoto / gestión TI';
+    item.comentario = document.getElementById('editComentario').value.trim() || 'Sin comentario adicional registrado.';
+
+    saveState();
+    updateUI();
+    renderLogs();
+    closeEditModal();
+    if (getCloudUrl()) {
+      pushStateToCloud(false);
+    }
+  }
+
+
+  function deleteLog(idx) {
+    if (!confirm('¿Eliminar este registro de la bitácora?')) return;
+    state.logs.splice(idx, 1);
+    saveState();
+    updateUI();
+    renderLogs();
+    if (getCloudUrl()) {
+      pullStateFromCloud(false);
+    }
+  }
+
+  function clearHistory() {
+    if (!confirm('¿Borrar todos los registros guardados en este navegador?')) return;
+    state.logs = [];
+    saveState();
+    updateUI();
+    renderLogs();
+    if (getCloudUrl()) {
+      pullStateFromCloud(false);
+    }
+  }
+
+  function actualizarBolsa() {
+    const v = parseFloat(document.getElementById('bolsaTotalInput').value);
+    if (!isNaN(v) && v >= 0) {
+      state.bolsaHoras = v;
+      saveState();
+      updateUI();
+    }
+  }
+
+  function updateUI() {
+    const elapsed = getElapsedMs();
+    document.getElementById('timerDisplay').textContent = formatHMS(elapsed);
+    document.getElementById('lblInicio').textContent = state.firstStartStr;
+    document.getElementById('lblFraccion').textContent = calcBillableHours(elapsed).toFixed(2) + ' h';
+
+    const box = document.getElementById('timerBox');
+    const badge = document.getElementById('statusBadge');
+    box.classList.remove('timer-running', 'timer-paused');
+
+    if (state.running) {
+      box.classList.add('timer-running');
+      badge.textContent = '● CORRIENDO EN VIVO';
+      badge.style.color = '#86efac';
+      badge.style.borderColor = '#16a34a';
+    } else if (elapsed > 0) {
+      box.classList.add('timer-paused');
+      badge.textContent = '❚❚ PAUSADO';
+      badge.style.color = '#fde047';
+      badge.style.borderColor = '#d97706';
+    } else {
+      badge.textContent = '● EN ESPERA';
+      badge.style.color = '#fca5a5';
+      badge.style.borderColor = '#d91e18';
+    }
+
+    document.getElementById('btnStart').disabled = state.running;
+    document.getElementById('btnStart').textContent = (!state.running && elapsed > 0) ? '▶ Reanudar' : '▶ Iniciar';
+    document.getElementById('btnPause').disabled = !state.running;
+    document.getElementById('btnSave').disabled = elapsed < 1000;
+    document.getElementById('btnReset').disabled = elapsed === 0 && !state.running;
+
+    const totalConsumido = Math.round(state.logs.reduce((acc, item) => acc + (parseFloat(item.horasFacturables) || 0), 0) * 100) / 100;
+    const totalMin = Math.round(state.logs.reduce((acc, item) => acc + (parseFloat(item.minutosReales) || 0), 0) * 10) / 10;
+    const realHrsInt = Math.floor(totalMin / 60);
+    const realMinsRem = Math.round((totalMin - (realHrsInt * 60)) * 10) / 10;
+    const realFmt = String(realHrsInt).padStart(2, '0') + 'h ' + String(Math.floor(realMinsRem)).padStart(2, '0') + 'm';
+    const saldo = Math.round((Number(state.bolsaHoras || 0) - totalConsumido) * 100) / 100;
+
+    document.getElementById('kpiBolsa').textContent = Number(state.bolsaHoras || 0).toFixed(2) + ' h';
+    document.getElementById('kpiConsumido').textContent = totalConsumido.toFixed(2) + ' h';
+    document.getElementById('kpiMinReales').textContent = 'Real: ' + realFmt + ' (' + totalMin.toFixed(1) + ' min)';
+
+    const card = document.getElementById('kpiSaldoCard');
+    const saldoLbl = document.getElementById('kpiSaldoLbl');
+    const saldoVal = document.getElementById('kpiSaldo');
+    const alertLbl = document.getElementById('kpiAlerta');
+    card.classList.remove('ok', 'warn', 'danger');
+
+    if (saldo < 0) {
+      const excedente = Math.abs(saldo);
+      card.classList.add('danger');
+      if (saldoLbl) saldoLbl.textContent = 'Excedente Sobre Bolsa (h)';
+      saldoVal.textContent = '+' + excedente.toFixed(2) + ' h';
+      alertLbl.textContent = '⚠ Bolsa superada • +' + excedente.toFixed(2) + ' h extras (requiere autorización)';
+    } else if (saldo === 0) {
+      card.classList.add('danger');
+      if (saldoLbl) saldoLbl.textContent = 'Saldo Restante Bolsa';
+      saldoVal.textContent = '0.00 h';
+      alertLbl.textContent = '⚠ Bolsa exacta consumida (0.00 h disponibles)';
+    } else if (totalConsumido >= Number(state.bolsaHoras || 0) * 0.75) {
+      card.classList.add('warn');
+      if (saldoLbl) saldoLbl.textContent = 'Saldo Restante Bolsa';
+      saldoVal.textContent = saldo.toFixed(2) + ' h';
+      alertLbl.textContent = '⚠ Alerta contractual: ≥ 75% consumido';
+    } else {
+      card.classList.add('ok');
+      if (saldoLbl) saldoLbl.textContent = 'Saldo Restante Bolsa';
+      saldoVal.textContent = saldo.toFixed(2) + ' h';
+      alertLbl.textContent = '✔ Dentro de bolsa mensual';
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderLogs() {
+    const tbody = document.getElementById('tbodyLogs');
+    const tfoot = document.getElementById('tfootLogs');
+    if (!state.logs.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--muted); padding:18px;">Aún no hay sesiones registradas. Iniciá el cronómetro arriba cuando comencés una atención.</td></tr>';
+      if (tfoot) tfoot.innerHTML = '';
+      return;
+    }
+    tbody.innerHTML = '';
+    state.logs.forEach((l, i) => {
+      const tr = document.createElement('tr');
+      const pillClass = l.modalidad === 'Remoto' ? 'pill-rem' : 'pill-pres';
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(l.fecha)}</strong></td>
+        <td><span class="pill ${pillClass}">${escapeHtml(l.modalidad)}</span></td>
+        <td>${escapeHtml(l.sede)}</td>
+        <td>${escapeHtml(l.solicitante)}</td>
+        <td>${escapeHtml(l.inicio)} – ${escapeHtml(l.fin)}</td>
+        <td>${escapeHtml(l.tiempoHMS)} (${escapeHtml(l.minutosReales)}m)</td>
+        <td><strong>${Number(l.horasFacturables).toFixed(2)} h</strong></td>
+        <td>${escapeHtml(l.detalle)}</td>
+        <td style="max-width:300px; white-space:pre-wrap; color:#e2e8f0;">${escapeHtml(l.comentario || '')}</td>
+        <td class="actions-cell" style="white-space:nowrap;"></td>
+      `;
+      const actionsCell = tr.querySelector('.actions-cell');
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button';
+      btnEdit.className = 'btn-sec';
+      btnEdit.style.cssText = 'padding:4px 8px; font-size:0.75rem; margin-right:4px;';
+      btnEdit.title = 'Editar registro';
+      btnEdit.textContent = '✎';
+      btnEdit.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        editComment(i);
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn-sec';
+      btnDel.style.cssText = 'padding:4px 8px; font-size:0.75rem;';
+      btnDel.title = 'Eliminar registro';
+      btnDel.textContent = '✕';
+      btnDel.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        deleteLog(i);
+      });
+
+      actionsCell.appendChild(btnEdit);
+      actionsCell.appendChild(btnDel);
+      tbody.appendChild(tr);
+    });
+    if (tfoot) {
+      const sumMin = Math.round(state.logs.reduce((acc, item) => acc + (parseFloat(item.minutosReales) || 0), 0) * 10) / 10;
+      const sumHrs = Math.round(state.logs.reduce((acc, item) => acc + (parseFloat(item.horasFacturables) || 0), 0) * 100) / 100;
+      const hInt = Math.floor(sumMin / 60);
+      const mRem = Math.floor(sumMin - (hInt * 60));
+      tfoot.innerHTML = `
+        <tr style="background:var(--panel-2); font-weight:700;">
+          <td colspan="5" style="text-align:right; color:#cbd5e1;">TOTAL ACUMULADO (${state.logs.length} sesiones):</td>
+          <td>${String(hInt).padStart(2, '0')}h ${String(mRem).padStart(2, '0')}m (${sumMin.toFixed(1)} min)</td>
+          <td style="color:#4ade80;">${sumHrs.toFixed(2)} h</td>
+          <td colspan="3" style="color:var(--muted); font-weight:400;">Suma continua sin tope de 8.00 h</td>
+        </tr>
+      `;
+    }
+  }
+
+  function exportXLS() {
+    if (!state.logs.length) {
+      alert('No hay sesiones registradas para exportar.');
+      return;
+    }
+    const totalConsumido = state.logs.reduce((acc, item) => acc + Number(item.horasFacturables || 0), 0);
+    const totalMin = state.logs.reduce((acc, item) => acc + Number(item.minutosReales || 0), 0);
+    const saldo = Number(state.bolsaHoras || 8) - totalConsumido;
+
+    const orderedLogs = [...state.logs].reverse();
+
+    const rowsHtml = orderedLogs.map((l, idx) => `
+      <tr style="background:${idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF'};">
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:center; font-weight:bold;">${escapeHtml(l.id)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:center;">${escapeHtml(l.fecha)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:center;">${escapeHtml(l.modalidad)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px;">${escapeHtml(l.sede)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px;">${escapeHtml(l.solicitante)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:center;">${escapeHtml(l.inicio)} – ${escapeHtml(l.fin)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:center;">${escapeHtml(l.tiempoHMS)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:right;">${Number(l.minutosReales).toFixed(1)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px; text-align:right; font-weight:bold;">${Number(l.horasFacturables).toFixed(2)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px;">${escapeHtml(l.detalle)}</td>
+        <td style="border:1px solid #CBD5E1; padding:6px 8px;">${escapeHtml(l.comentario || '')}</td>
+      </tr>
+    `).join('');
+
+    const xlsContent = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta http-equiv="content-type" content="application/vnd.ms-excel; charset=UTF-8" />
+        <!--[if gte mso 9]><xml>
+          <x:ExcelWorkbook>
+            <x:ExcelWorksheets>
+              <x:ExcelWorksheet>
+                <x:Name>Control_Tiempos_MOTOSPORTIRE</x:Name>
+                <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+              </x:ExcelWorksheet>
+            </x:ExcelWorksheets>
+          </x:ExcelWorkbook>
+        </xml><![endif]-->
+      </head>
+      <body style="font-family: Calibri, Arial, sans-serif; color: #0F172A;">
+        <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
+          <tr>
+            <td colspan="3" style="background:#111315; padding:10px 14px; border-bottom:3px solid #D91E18; vertical-align:middle;">
+              <img src="${LOGO_DATA_URI}" alt="MOTOSPORTIRE" height="38" style="height:38px; display:block;" />
+            </td>
+            <td colspan="8" style="background:#111315; color:#FFFFFF; padding:10px 14px; border-bottom:3px solid #D91E18; vertical-align:middle;">
+              <div style="font-size:15pt; font-weight:bold;">BITÁCORA DE TIEMPOS DE SOPORTE TI – MOTOSPORTIRE S.A.</div>
+              <div style="font-size:9.5pt; color:#CBD5E1;">Technical Solutions CL (TSCL) • Control Contractual de Bolsa de Horas (Cláusula 2) • Generado: ${todayStr()}</div>
+            </td>
+          </tr>
+        </table>
+
+        <table style="border-collapse:collapse; margin-bottom:14px; font-size:10pt;">
+          <tr>
+            <td style="background:#1E293B; color:#FFFFFF; font-weight:bold; padding:6px 10px; border:1px solid #CBD5E1;">Bolsa Disponible</td>
+            <td style="background:#F1F5F9; font-weight:bold; padding:6px 10px; border:1px solid #CBD5E1; text-align:right;">${Number(state.bolsaHoras || 8).toFixed(2)} h</td>
+            <td style="background:#1E293B; color:#FFFFFF; font-weight:bold; padding:6px 10px; border:1px solid #CBD5E1;">Consumido (0,25h)</td>
+            <td style="background:#F1F5F9; font-weight:bold; color:#D91E18; padding:6px 10px; border:1px solid #CBD5E1; text-align:right;">${totalConsumido.toFixed(2)} h</td>
+            <td style="background:#1E293B; color:#FFFFFF; font-weight:bold; padding:6px 10px; border:1px solid #CBD5E1;">${saldo < 0 ? 'Excedente Extra' : 'Saldo Restante'}</td>
+            <td style="background:#F1F5F9; font-weight:bold; color:${saldo < 0 ? '#D91E18' : '#166534'}; padding:6px 10px; border:1px solid #CBD5E1; text-align:right;">${saldo < 0 ? '+' + Math.abs(saldo).toFixed(2) : saldo.toFixed(2)} h</td>
+            <td style="background:#1E293B; color:#FFFFFF; font-weight:bold; padding:6px 10px; border:1px solid #CBD5E1;">Minutos Reales</td>
+            <td style="background:#F1F5F9; font-weight:bold; padding:6px 10px; border:1px solid #CBD5E1; text-align:right;">${totalMin.toFixed(1)} min</td>
+          </tr>
+        </table>
+
+        <table style="width:100%; border-collapse:collapse; font-size:10pt;">
+          <thead>
+            <tr style="background:#1E293B; color:#FFFFFF;">
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:center;">ID Sesión</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:center;">Fecha</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:center;">Modalidad</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:left;">Sede</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:left;">Solicitante</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:center;">Horario</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:center;">Tiempo Real</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:right;">Min. Reales</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:right;">Horas (0,25h)</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:left;">Motivo / Resumen</th>
+              <th style="border:1px solid #CBD5E1; padding:8px; text-align:left;">Comentario de lo que se hizo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+          <tfoot>
+            <tr style="background:#E2E8F0; font-weight:bold;">
+              <td colspan="7" style="border:1px solid #CBD5E1; padding:7px 8px; text-align:right;">TOTALES ACUMULADOS:</td>
+              <td style="border:1px solid #CBD5E1; padding:7px 8px; text-align:right;">${totalMin.toFixed(1)}</td>
+              <td style="border:1px solid #CBD5E1; padding:7px 8px; text-align:right; color:#D91E18;">${totalConsumido.toFixed(2)}</td>
+              <td colspan="2" style="border:1px solid #CBD5E1; padding:7px 8px;">${orderedLogs.length} sesión(es) registrada(s)</td>
+            </tr>
+          </tfoot>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(['﻿' + xlsContent], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Bitacora_Tiempos_MOTOSPORTIRE_' + todayStr() + '.xls';
+    a.click();
+  }
+
+  function copyForExcel() {
+    if (!state.logs.length) { alert('No hay registros para copiar.'); return; }
+    const lines = state.logs.map(l => {
+      const combinedNote = (l.detalle + ' — ' + (l.comentario || '')).replace(/[\r\n]+/g, ' ');
+      return [
+        l.id, l.fecha, l.modalidad, l.sede, l.solicitante, combinedNote, l.inicio, l.fin, Number(l.horasFacturables).toFixed(2)
+      ].join('\t');
+    });
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      alert('Filas copiadas (incluyendo motivo y comentario). Pegalas directamente en la celda A8 de CONTROL_HORAS_BOLSA en tu Excel.');
+    });
+  }
+
+
+  const DEFAULT_SEDES = [
+    'Alajuela – Coyol',
+    'San José – Pavas',
+    'General MOTOSPORTIRE'
+  ];
+  const DEFAULT_MODALIDADES = [
+    'Remoto',
+    'Presencial',
+    'Soporte Crítico (≤1h)',
+    'Extra Autorizado'
+  ];
+
+  let adminUnlocked = false;
+
+  const DEFAULT_SOLICITANTES = ['Marlon Castillo', 'Yojan'];
+
+  function ensureAdminDefaults() {
+    if (!state.admin) {
+      state.admin = {
+        titulo: 'TSCL • Cronómetro de Soporte TI – MOTOSPORTIRE S.A.',
+        subtitulo: 'Control de atención remota y presencial • Cláusula 2 (Bolsa 8,00 h/mes • Fracciones de 15 min / 0,25 h)',
+        sedes: [...DEFAULT_SEDES],
+        modalidades: [...DEFAULT_MODALIDADES],
+        solicitanteDefault: 'Marlon Castillo',
+        solicitantesGuardados: [...DEFAULT_SOLICITANTES],
+        redondeoDefault: 'ceil15',
+        pin: '2026',
+        cloudUrl: 'https://script.google.com/macros/s/AKfycbyc5W7njy3FAeTAHWtG1bLTwugVhhFfrujN5OR-LQzmLfpR766JJBdoa4FpV61zf20/exec'
+      };
+    }
+    if (!Array.isArray(state.admin.solicitantesGuardados)) {
+      state.admin.solicitantesGuardados = [...DEFAULT_SOLICITANTES];
+    }
+    if (state.admin.solicitanteDefault && !state.admin.solicitantesGuardados.includes(state.admin.solicitanteDefault)) {
+      state.admin.solicitantesGuardados.unshift(state.admin.solicitanteDefault);
+    }
+    if (!state.admin.cloudUrl && !state.admin.cloudUrlCleared) {
+      state.admin.cloudUrl = 'https://script.google.com/macros/s/AKfycbyc5W7njy3FAeTAHWtG1bLTwugVhhFfrujN5OR-LQzmLfpR766JJBdoa4FpV61zf20/exec';
+    }
+  }
+
+  function recordSolicitanteQuickAccess(name, setAsDefault) {
+    ensureAdminDefaults();
+    const clean = String(name || '').trim();
+    if (!clean) return false;
+    const exists = state.admin.solicitantesGuardados.some(s => s.toLowerCase() === clean.toLowerCase());
+    if (!exists) {
+      state.admin.solicitantesGuardados.unshift(clean);
+    } else {
+      state.admin.solicitantesGuardados = [
+        clean,
+        ...state.admin.solicitantesGuardados.filter(s => s.toLowerCase() !== clean.toLowerCase())
+      ];
+    }
+    state.admin.solicitantesGuardados = state.admin.solicitantesGuardados.slice(0, 15);
+    if (setAsDefault) {
+      state.admin.solicitanteDefault = clean;
+    }
+    return true;
+  }
+
+  function selectSolicitanteChip(name) {
+    const inp = document.getElementById('inpSolicitante');
+    if (inp) {
+      inp.value = name;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    recordSolicitanteQuickAccess(name, false);
+    saveState();
+    renderSolicitantesQuickUI();
+  }
+
+  function renderSolicitantesQuickUI() {
+    ensureAdminDefaults();
+    const list = state.admin.solicitantesGuardados || [];
+    const dl = document.getElementById('solicitantesSugeridos');
+    if (dl) {
+      dl.innerHTML = list.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+    }
+    const currentVal = (document.getElementById('inpSolicitante') && document.getElementById('inpSolicitante').value.trim()) || '';
+    const chipsBox = document.getElementById('solicitantesQuickChips');
+    if (chipsBox) {
+      chipsBox.innerHTML = '';
+      list.slice(0, 8).forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = s.toLowerCase() === currentVal.toLowerCase();
+        btn.className = 'chip-solicitante' + (isActive ? ' active' : '');
+        btn.textContent = s;
+        btn.title = 'Clic para seleccionar a ' + s;
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          selectSolicitanteChip(s);
+        });
+        chipsBox.appendChild(btn);
+      });
+    }
+    const admChips = document.getElementById('admSolicitantesGuardados');
+    if (admChips) {
+      admChips.innerHTML = '';
+      list.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip-solicitante';
+        btn.textContent = s;
+        btn.title = 'Elegir a ' + s + ' como solicitante por defecto';
+        btn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const admInp = document.getElementById('admSolicitanteDefault');
+          if (admInp) admInp.value = s;
+        });
+        admChips.appendChild(btn);
+      });
+    }
+  }
+
+  function applyAdminConfigToDOM() {
+    ensureAdminDefaults();
+    const h1 = document.querySelector('header h1');
+    const sub = document.querySelector('header p');
+    if (h1 && state.admin.titulo) h1.textContent = state.admin.titulo;
+    if (sub && state.admin.subtitulo) sub.textContent = state.admin.subtitulo;
+
+    const selSede = document.getElementById('inpSede');
+    const editSede = document.getElementById('editSede');
+    const currentSede = selSede.value;
+    const sedesList = (state.admin.sedes && state.admin.sedes.length) ? state.admin.sedes : DEFAULT_SEDES;
+    selSede.innerHTML = sedesList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    if (currentSede && sedesList.includes(currentSede)) selSede.value = currentSede;
+    if (editSede) {
+      editSede.innerHTML = sedesList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    }
+
+    const selMod = document.getElementById('inpModalidad');
+    const editMod = document.getElementById('editModalidad');
+    const currentMod = selMod.value;
+    const modList = (state.admin.modalidades && state.admin.modalidades.length) ? state.admin.modalidades : DEFAULT_MODALIDADES;
+    selMod.innerHTML = modList.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    if (currentMod && modList.includes(currentMod)) selMod.value = currentMod;
+    if (editMod) {
+      editMod.innerHTML = modList.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    }
+
+    renderSolicitantesQuickUI();
+
+    const pill = document.getElementById('adminStatusPill');
+    const desc = document.getElementById('adminStatusDesc');
+    if (pill && desc) {
+      if (adminUnlocked || !state.admin.pin) {
+        pill.textContent = '🔓 Admin Desbloqueado';
+        pill.classList.add('unlocked');
+        desc.innerHTML = 'Panel de administración activo. Podés modificar ajustes, contrato, listas y respaldos para <strong>Google Sites</strong>.';
+      } else {
+        pill.textContent = '🔒 Modo Vista / Cliente';
+        pill.classList.remove('unlocked');
+        desc.innerHTML = 'Listo para insertar en <strong>Google Sites</strong>. Pulsá <strong>Panel Admin</strong> e ingresá el PIN para editar ajustes avanzados.';
+      }
+    }
+  }
+
+  function populateAdminInputs() {
+    ensureAdminDefaults();
+    document.getElementById('admTitulo').value = state.admin.titulo || '';
+    document.getElementById('admSubtitulo').value = state.admin.subtitulo || '';
+    document.getElementById('admBolsaHoras').value = Number(state.bolsaHoras || 8).toFixed(2);
+    document.getElementById('admSedes').value = (state.admin.sedes || DEFAULT_SEDES).join('\n');
+    document.getElementById('admModalidades').value = (state.admin.modalidades || DEFAULT_MODALIDADES).join('\n');
+    document.getElementById('admSolicitanteDefault').value = state.admin.solicitanteDefault || 'Marlon Castillo';
+    document.getElementById('admRedondeoDefault').value = state.admin.redondeoDefault || 'ceil15';
+    document.getElementById('admPin').value = state.admin.pin || '';
+    if (document.getElementById('admCloudUrl')) {
+      document.getElementById('admCloudUrl').value = state.admin.cloudUrl || '';
+    }
+    refreshJsonBox();
+  }
+
+  function handleAdminButtonClick() {
+    ensureAdminDefaults();
+    const drawer = document.getElementById('adminPanelDrawer');
+    if (drawer.classList.contains('open')) {
+      drawer.classList.remove('open');
+      return;
+    }
+    if (!state.admin.pin || adminUnlocked) {
+      adminUnlocked = true;
+      populateAdminInputs();
+      applyAdminConfigToDOM();
+      drawer.classList.add('open');
+      return;
+    }
+    const entered = prompt('Ingresá el PIN del Panel Admin:');
+    if (entered === null) return;
+    if (String(entered).trim() === String(state.admin.pin).trim()) {
+      adminUnlocked = true;
+      populateAdminInputs();
+      applyAdminConfigToDOM();
+      drawer.classList.add('open');
+    } else {
+      alert('PIN incorrecto.');
+    }
+  }
+
+  function lockAdminPanel() {
+    adminUnlocked = false;
+    document.getElementById('adminPanelDrawer').classList.remove('open');
+    applyAdminConfigToDOM();
+  }
+
+  function closeAdminDrawer() {
+    document.getElementById('adminPanelDrawer').classList.remove('open');
+  }
+
+  function switchAdminTab(tabId, btnEl) {
+    document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.admin-tab-btn').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById(tabId);
+    if (target) target.classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
+    if (tabId === 'tabRespaldo') refreshJsonBox();
+  }
+
+  function saveAdminGeneral() {
+    ensureAdminDefaults();
+    state.admin.titulo = document.getElementById('admTitulo').value.trim() || state.admin.titulo;
+    state.admin.subtitulo = document.getElementById('admSubtitulo').value.trim() || state.admin.subtitulo;
+    const bolsaVal = parseFloat(document.getElementById('admBolsaHoras').value);
+    if (!isNaN(bolsaVal) && bolsaVal >= 0) {
+      state.bolsaHoras = bolsaVal;
+      document.getElementById('bolsaTotalInput').value = bolsaVal.toFixed(2);
+    }
+    saveState();
+    applyAdminConfigToDOM();
+    updateUI();
+    alert('Ajustes de encabezado y bolsa guardados.');
+  }
+
+  function saveAdminListas() {
+    ensureAdminDefaults();
+    const sedesLines = document.getElementById('admSedes').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const modLines = document.getElementById('admModalidades').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    state.admin.sedes = sedesLines.length ? sedesLines : [...DEFAULT_SEDES];
+    state.admin.modalidades = modLines.length ? modLines : [...DEFAULT_MODALIDADES];
+    const solDefault = document.getElementById('admSolicitanteDefault').value.trim() || 'Marlon Castillo';
+    recordSolicitanteQuickAccess(solDefault, true);
+    state.admin.redondeoDefault = document.getElementById('admRedondeoDefault').value || 'ceil15';
+    document.getElementById('inpSolicitante').value = state.admin.solicitanteDefault;
+    document.getElementById('inpRedondeo').value = state.admin.redondeoDefault;
+    saveState();
+    applyAdminConfigToDOM();
+    updateUI();
+    alert('Listas, solicitante por defecto y acceso rápido actualizados.');
+  }
+
+  function saveAdminPin() {
+    ensureAdminDefaults();
+    state.admin.pin = document.getElementById('admPin').value.trim();
+    saveState();
+    applyAdminConfigToDOM();
+    alert(state.admin.pin ? 'PIN del Panel Admin actualizado.' : 'PIN desactivado (acceso libre al Panel Admin).');
+  }
+
+  function refreshJsonBox() {
+    const box = document.getElementById('admJsonBox');
+    if (box) box.value = JSON.stringify(state, null, 2);
+  }
+
+  function applyJsonFromBox() {
+    const raw = document.getElementById('admJsonBox').value;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') throw new Error('JSON inválido');
+      state = { ...state, ...parsed, running: false, startEpoch: null };
+      ensureAdminDefaults();
+      saveState();
+      applyAdminConfigToDOM();
+      populateAdminInputs();
+      updateUI();
+      renderLogs();
+      alert('JSON cargado correctamente.');
+    } catch (e) {
+      alert('Error al leer JSON: ' + e.message);
+    }
+  }
+
+  function copyJsonBox() {
+    refreshJsonBox();
+    const val = document.getElementById('admJsonBox').value;
+    navigator.clipboard.writeText(val).then(() => {
+      alert('JSON copiado al portapapeles.');
+    });
+  }
+
+  function exportJSONBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Respaldo_Cronometro_MOTOSPORTIRE_' + todayStr() + '.json';
+    a.click();
+  }
+
+  function importJSONFile(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        state = { ...state, ...parsed, running: false, startEpoch: null };
+        ensureAdminDefaults();
+        saveState();
+        applyAdminConfigToDOM();
+        populateAdminInputs();
+        updateUI();
+        renderLogs();
+        alert('Respaldo JSON importado con éxito.');
+      } catch (err) {
+        alert('Archivo JSON inválido: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  
+  function notifyParentHeight() {
+    try {
+      const h = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        document.body.offsetHeight,
+        document.documentElement.offsetHeight
+      );
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'TSCL_CRONOMETRO_HEIGHT', height: h }, '*');
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(notifyParentHeight, 120);
+    setTimeout(notifyParentHeight, 500);
+  });
+  window.addEventListener('resize', () => setTimeout(notifyParentHeight, 100));
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => notifyParentHeight());
+    window.addEventListener('DOMContentLoaded', () => {
+      if (document.body) ro.observe(document.body);
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', loadState);
+</script>
+</body>
+</html>
