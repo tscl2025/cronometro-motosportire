@@ -981,6 +981,7 @@
   const SUPABASE_PROJECT_REF = 'ywarjucxdjekshwvxald';
   const DEFAULT_SUPABASE_URL = 'https://' + SUPABASE_PROJECT_REF + '.supabase.co';
   const SUPABASE_TABLE = 'tscl_cronometro_state';
+  const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_4z7SxO_IzlbDM0rnJNpkFA_x3YFb37Q';
   let cloudPushTimeout = null;
 
   function normalizeSupabaseBaseUrl(raw) {
@@ -1093,6 +1094,7 @@
   }
 
   async function pullStateFromCloud(showAlert) {
+    lastCloudPullMs = Date.now();
     const cfg = getSupabaseConfig();
     refreshSupabaseEndpointLabel();
     if (!cfg.anonKey) {
@@ -1182,7 +1184,7 @@
     const kEl = document.getElementById('admSupabaseAnonKey');
     const wEl = document.getElementById('admSupabaseWorkspace');
     state.admin.supabaseUrl = normalizeSupabaseBaseUrl(uEl ? uEl.value : SUPABASE_PROJECT_REF);
-    state.admin.supabaseAnonKey = kEl ? kEl.value.trim() : '';
+    state.admin.supabaseAnonKey = (kEl && kEl.value.trim()) ? kEl.value.trim() : DEFAULT_SUPABASE_ANON_KEY;
     state.admin.supabaseWorkspace = (wEl && wEl.value.trim()) ? wEl.value.trim() : 'motosportire-tscl';
     refreshSupabaseEndpointLabel();
     saveState(true);
@@ -2146,8 +2148,8 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
     if (!state.admin.supabaseWorkspace) {
       state.admin.supabaseWorkspace = 'motosportire-tscl';
     }
-    if (typeof state.admin.supabaseAnonKey !== 'string') {
-      state.admin.supabaseAnonKey = '';
+    if (typeof state.admin.supabaseAnonKey !== 'string' || !state.admin.supabaseAnonKey.trim()) {
+      state.admin.supabaseAnonKey = DEFAULT_SUPABASE_ANON_KEY;
     }
   }
 
@@ -2460,7 +2462,45 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
     });
   }
 
-  window.addEventListener('DOMContentLoaded', loadState);
+
+  let cloudPollInterval = null;
+  let lastCloudPullMs = 0;
+
+  function isUserTypingInInput() {
+    const ae = document.activeElement;
+    if (!ae) return false;
+    const tag = (ae.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable;
+  }
+
+  function startAutoCloudSync() {
+    if (cloudPollInterval) clearInterval(cloudPollInterval);
+    cloudPollInterval = setInterval(() => {
+      if (!getCloudUrl()) return;
+      if (state.running) return;
+      if (document.hidden) return;
+      if (isUserTypingInInput()) return;
+      if (Date.now() - lastCloudPullMs < 12000) return;
+      lastCloudPullMs = Date.now();
+      pullStateFromCloud(false);
+    }, 15000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getCloudUrl() && !state.running) {
+        lastCloudPullMs = Date.now();
+        pullStateFromCloud(false);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (getCloudUrl() && !state.running && !isUserTypingInInput() && (Date.now() - lastCloudPullMs > 4000)) {
+        lastCloudPullMs = Date.now();
+        pullStateFromCloud(false);
+      }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => { loadState(); startAutoCloudSync(); });
 </script>
 </body>
 </html>
