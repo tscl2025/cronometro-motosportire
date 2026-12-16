@@ -466,7 +466,7 @@
       </span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-      <button type="button" class="btn-sec" style="padding:7px 10px; font-size:0.78rem;" id="btnQuickSync" onclick="pullStateFromCloud(true)" title="Traer datos actualizados desde Google Apps Script">
+      <button type="button" class="btn-sec" style="padding:7px 10px; font-size:0.78rem;" id="btnQuickSync" onclick="pullStateFromCloud(true)" title="Traer datos actualizados desde Supabase (ywarjucxdjekshwvxald)">
         ☁ Sync Nube
       </button>
       <button type="button" class="btn-sec" style="padding:7px 12px; font-size:0.8rem;" id="btnToggleAdminPanel" onclick="handleAdminButtonClick()">
@@ -550,14 +550,31 @@
     <div class="admin-tab-content" id="tabRespaldo">
       <div class="admin-group-cloud" style="background:var(--panel-2); border:1px solid #334155; border-radius:8px; padding:12px 14px; margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <strong style="color:#7dd3fc; font-size:0.86rem;">☁ Sincronización en la Nube (Google Apps Script / Sheets)</strong>
-          <span id="cloudSyncStatus" style="font-size:0.78rem; color:var(--muted);">Listo para configurar URL</span>
+          <strong style="color:#7dd3fc; font-size:0.86rem;">☁ Sincronización en la Nube • Supabase (ywarjucxdjekshwvxald)</strong>
+          <span id="cloudSyncStatus" style="font-size:0.78rem; color:var(--muted);">Listo (https://ywarjucxdjekshwvxald.supabase.co)</span>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-bottom:8px;">
+          <div class="form-group">
+            <label>Supabase Project Ref / URL</label>
+            <input type="text" id="admSupabaseUrl" placeholder="https://ywarjucxdjekshwvxald.supabase.co" value="https://ywarjucxdjekshwvxald.supabase.co" />
+          </div>
+          <div class="form-group">
+            <label>Supabase Anon Key (pública)</label>
+            <input type="password" id="admSupabaseAnonKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label>Workspace / ID</label>
+            <input type="text" id="admSupabaseWorkspace" placeholder="motosportire-tscl" value="motosportire-tscl" />
+          </div>
+        </div>
+        <div style="font-size:0.74rem; color:var(--muted); margin-bottom:8px; font-family:Consolas, monospace;">
+          Endpoint: <span id="lblSupabaseEndpoint">https://ywarjucxdjekshwvxald.supabase.co/rest/v1/tscl_cronometro_state</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <input type="url" id="admCloudUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:240px;" />
           <button type="button" class="btn-start" style="padding:8px 12px; font-size:0.8rem;" onclick="saveCloudUrlAndPull()">💾 Guardar y Traer Nube</button>
           <button type="button" class="btn-sec" style="padding:8px 12px; font-size:0.8rem;" onclick="pushStateToCloud(true)">⬆ Subir Ahora</button>
           <button type="button" class="btn-sec" style="padding:8px 12px; font-size:0.8rem;" onclick="pullStateFromCloud(true)">⬇ Descargar Nube</button>
+          <button type="button" class="btn-sec" style="padding:8px 12px; font-size:0.8rem;" onclick="copySupabaseSql()">📋 Copiar SQL Tabla</button>
         </div>
       </div>
 
@@ -920,10 +937,39 @@
     }
   }
 
+  const SUPABASE_PROJECT_REF = 'ywarjucxdjekshwvxald';
+  const DEFAULT_SUPABASE_URL = 'https://' + SUPABASE_PROJECT_REF + '.supabase.co';
+  const SUPABASE_TABLE = 'tscl_cronometro_state';
   let cloudPushTimeout = null;
 
+  function normalizeSupabaseBaseUrl(raw) {
+    const clean = String(raw || '').trim().replace(/\/+$/, '');
+    if (!clean) return DEFAULT_SUPABASE_URL;
+    if (/^https?:\/\//i.test(clean)) return clean;
+    const refMatch = clean.match(/^[a-z0-9]{20}$/i);
+    return 'https://' + (refMatch ? clean : SUPABASE_PROJECT_REF) + '.supabase.co';
+  }
+
+  function getSupabaseConfig() {
+    ensureAdminDefaults();
+    const adm = state.admin || {};
+    const baseUrl = normalizeSupabaseBaseUrl(adm.supabaseUrl || SUPABASE_PROJECT_REF);
+    const anonKey = String(adm.supabaseAnonKey || '').trim();
+    const workspaceId = String(adm.supabaseWorkspace || 'motosportire-tscl').trim() || 'motosportire-tscl';
+    return { baseUrl, anonKey, workspaceId };
+  }
+
   function getCloudUrl() {
-    return (state && state.admin && state.admin.cloudUrl) ? String(state.admin.cloudUrl).trim() : '';
+    const cfg = getSupabaseConfig();
+    return (cfg.baseUrl && cfg.anonKey) ? cfg.baseUrl : '';
+  }
+
+  function refreshSupabaseEndpointLabel() {
+    const cfg = getSupabaseConfig();
+    const lbl = document.getElementById('lblSupabaseEndpoint');
+    if (lbl) {
+      lbl.textContent = cfg.baseUrl + '/rest/v1/' + SUPABASE_TABLE + '?workspace_id=eq.' + encodeURIComponent(cfg.workspaceId);
+    }
   }
 
   function setCloudStatus(msg, color) {
@@ -944,12 +990,11 @@
   }
 
   function scheduleCloudPush() {
-    const url = getCloudUrl();
-    if (!url) return;
+    if (!getCloudUrl()) return;
     if (cloudPushTimeout) clearTimeout(cloudPushTimeout);
     cloudPushTimeout = setTimeout(() => {
       pushStateToCloud(false);
-    }, 350);
+    }, 450);
   }
 
   function buildPortableStateForCloud() {
@@ -964,102 +1009,164 @@
     };
   }
 
+  function getSupabaseHeaders(extra) {
+    const cfg = getSupabaseConfig();
+    return {
+      'Content-Type': 'application/json',
+      'apikey': cfg.anonKey,
+      'Authorization': 'Bearer ' + cfg.anonKey,
+      ...(extra || {})
+    };
+  }
+
   async function pushStateToCloud(showAlert) {
-    const url = getCloudUrl();
-    if (!url) {
-      if (showAlert) alert('Primero configurá la URL de Google Apps Script (/exec) en Panel Admin → Respaldo JSON y PIN.');
+    const cfg = getSupabaseConfig();
+    refreshSupabaseEndpointLabel();
+    if (!cfg.anonKey) {
+      if (showAlert) alert('Ingresá tu Supabase Anon Key en Panel Admin → Respaldo JSON y PIN (proyecto ywarjucxdjekshwvxald).');
       return;
     }
     try {
-      setCloudStatus('Subiendo cambios a la nube...', '#fbbf24');
+      setCloudStatus('Subiendo a Supabase (ywarjucxdjekshwvxald)...', '#fbbf24');
       const payload = buildPortableStateForCloud();
-      await fetch(url, {
+      const endpoint = cfg.baseUrl + '/rest/v1/' + SUPABASE_TABLE + '?on_conflict=workspace_id';
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ state: payload })
+        headers: getSupabaseHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify({
+          workspace_id: cfg.workspaceId,
+          state_json: payload,
+          updated_at: new Date().toISOString()
+        })
       });
-      setCloudStatus('Sincronizado con la nube (' + nowTimeStr() + ')', '#4ade80');
-      if (showAlert) alert('Datos enviados a Google Apps Script / Sheets correctamente.');
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error('HTTP ' + res.status + (errText ? ': ' + errText : ''));
+      }
+      setCloudStatus('Sincronizado con Supabase (ywarjucxdjekshwvxald) (' + nowTimeStr() + ')', '#4ade80');
+      if (showAlert) alert('Estado guardado y sincronizado en Supabase (' + cfg.workspaceId + ').');
     } catch (err) {
-      setCloudStatus('Error al subir a la nube: ' + err.message, '#f87171');
-      if (showAlert) alert('No se pudo subir a la nube: ' + err.message);
+      setCloudStatus('Error al subir a Supabase: ' + err.message, '#f87171');
+      if (showAlert) alert('No se pudo subir a Supabase: ' + err.message);
     }
   }
 
   async function pullStateFromCloud(showAlert) {
-    const url = getCloudUrl();
-    if (!url) {
-      if (showAlert) alert('Primero configurá la URL de Google Apps Script (/exec) en Panel Admin → Respaldo JSON y PIN.');
+    const cfg = getSupabaseConfig();
+    refreshSupabaseEndpointLabel();
+    if (!cfg.anonKey) {
+      if (showAlert) alert('Ingresá tu Supabase Anon Key en Panel Admin → Respaldo JSON y PIN (proyecto ywarjucxdjekshwvxald).');
       return;
     }
     try {
-      setCloudStatus('Consultando nube...', '#fbbf24');
-      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
-      const data = await res.json();
-      if (data && data.ok && data.state && typeof data.state === 'object') {
-        const cloudHasData = Array.isArray(data.state.logs) || typeof data.state.bolsaHoras === 'number' || (data.state.admin && data.state.admin.titulo);
-        if (!cloudHasData) {
-          setCloudStatus('Nube conectada (vacía). Subiendo estado actual...', '#93c5fd');
-          if (state.logs && state.logs.length) {
-            await pushStateToCloud(false);
-          }
-          if (showAlert) alert('Conexión verificada con el Web App de Apps Script (la nube estaba vacía).');
-          return;
-        }
-        const keepCloudUrl = getCloudUrl();
-        const activeRun = {
-          running: state.running,
-          startEpoch: state.startEpoch,
-          accumulatedMs: state.accumulatedMs,
-          firstStartStr: state.firstStartStr,
-          draftComment: state.draftComment,
-          draftDetalle: state.draftDetalle
-        };
-        state = {
-          ...state,
-          ...data.state,
-          ...activeRun,
-          admin: {
-            ...(state.admin || {}),
-            ...(data.state.admin || {}),
-            cloudUrl: keepCloudUrl || (data.state.admin && data.state.admin.cloudUrl) || ''
-          }
-        };
-        ensureAdminDefaults();
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
-        document.getElementById('bolsaTotalInput').value = Number(state.bolsaHoras || 8).toFixed(2);
-        applyAdminConfigToDOM();
-        if (document.getElementById('admCloudUrl')) {
-          document.getElementById('admCloudUrl').value = getCloudUrl();
-        }
-        refreshJsonBox();
-        updateUI();
-        renderLogs();
-        setCloudStatus('Nube cargada (' + nowTimeStr() + ')', '#4ade80');
-        if (showAlert) alert('Datos sincronizados desde la nube.');
-      } else {
-        setCloudStatus('Nube sin datos guardados aún', '#94a3b8');
-        if (showAlert) alert('La nube respondió pero aún no tiene registros guardados.');
+      setCloudStatus('Consultando Supabase (ywarjucxdjekshwvxald)...', '#fbbf24');
+      const endpoint = cfg.baseUrl + '/rest/v1/' + SUPABASE_TABLE + '?workspace_id=eq.' + encodeURIComponent(cfg.workspaceId) + '&select=workspace_id,state_json,updated_at';
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: getSupabaseHeaders()
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error('HTTP ' + res.status + (errText ? ': ' + errText : ''));
       }
+      const rows = await res.json();
+      const row = Array.isArray(rows) && rows.length ? rows[0] : null;
+      const remoteState = row && row.state_json && typeof row.state_json === 'object' ? row.state_json : null;
+
+      if (!remoteState) {
+        setCloudStatus('Supabase conectado (sin fila para ' + cfg.workspaceId + ')', '#93c5fd');
+        if (state.logs && state.logs.length) {
+          await pushStateToCloud(false);
+        }
+        if (showAlert) alert('Conexión verificada con Supabase (ywarjucxdjekshwvxald). Aún no había registros en ' + cfg.workspaceId + '.');
+        return;
+      }
+
+      const keepSupabase = {
+        supabaseUrl: cfg.baseUrl,
+        supabaseAnonKey: cfg.anonKey,
+        supabaseWorkspace: cfg.workspaceId
+      };
+      const activeRun = {
+        running: state.running,
+        startEpoch: state.startEpoch,
+        accumulatedMs: state.accumulatedMs,
+        firstStartStr: state.firstStartStr,
+        draftComment: state.draftComment,
+        draftDetalle: state.draftDetalle
+      };
+      state = {
+        ...state,
+        ...remoteState,
+        ...activeRun,
+        admin: {
+          ...(state.admin || {}),
+          ...(remoteState.admin || {}),
+          ...keepSupabase
+        }
+      };
+      ensureAdminDefaults();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      document.getElementById('bolsaTotalInput').value = Number(state.bolsaHoras || 8).toFixed(2);
+      applyAdminConfigToDOM();
+      populateSupabaseInputs();
+      refreshJsonBox();
+      updateUI();
+      renderLogs();
+      setCloudStatus('Supabase cargado (ywarjucxdjekshwvxald) (' + nowTimeStr() + ')', '#4ade80');
+      if (showAlert) alert('Datos sincronizados desde Supabase (' + cfg.workspaceId + ').');
     } catch (err) {
-      setCloudStatus('Error al leer nube: ' + err.message, '#f87171');
-      if (showAlert) alert('No se pudo leer desde la nube: ' + err.message);
+      setCloudStatus('Error al leer Supabase: ' + err.message, '#f87171');
+      if (showAlert) alert('No se pudo leer desde Supabase: ' + err.message);
     }
+  }
+
+  function populateSupabaseInputs() {
+    const cfg = getSupabaseConfig();
+    const uEl = document.getElementById('admSupabaseUrl');
+    const kEl = document.getElementById('admSupabaseAnonKey');
+    const wEl = document.getElementById('admSupabaseWorkspace');
+    if (uEl) uEl.value = cfg.baseUrl;
+    if (kEl) kEl.value = cfg.anonKey;
+    if (wEl) wEl.value = cfg.workspaceId;
+    refreshSupabaseEndpointLabel();
   }
 
   function saveCloudUrlAndPull() {
     ensureAdminDefaults();
-    const url = document.getElementById('admCloudUrl').value.trim();
-    state.admin.cloudUrl = url;
-    state.admin.cloudUrlCleared = !url;
+    const uEl = document.getElementById('admSupabaseUrl');
+    const kEl = document.getElementById('admSupabaseAnonKey');
+    const wEl = document.getElementById('admSupabaseWorkspace');
+    state.admin.supabaseUrl = normalizeSupabaseBaseUrl(uEl ? uEl.value : SUPABASE_PROJECT_REF);
+    state.admin.supabaseAnonKey = kEl ? kEl.value.trim() : '';
+    state.admin.supabaseWorkspace = (wEl && wEl.value.trim()) ? wEl.value.trim() : 'motosportire-tscl';
+    refreshSupabaseEndpointLabel();
     saveState(true);
-    if (url) {
+    if (state.admin.supabaseAnonKey) {
       pullStateFromCloud(true);
     } else {
-      setCloudStatus('URL vacía (modo local)', '#94a3b8');
+      setCloudStatus('Anon Key pendiente (modo local)', '#94a3b8');
+      if (uEl) uEl.value = state.admin.supabaseUrl;
     }
+  }
+
+  function copySupabaseSql() {
+    const sql = `create table if not exists public.${SUPABASE_TABLE} (
+  workspace_id text primary key,
+  state_json jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.${SUPABASE_TABLE} enable row level security;
+create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
+  for all to anon using (true) with check (true);`;
+    navigator.clipboard.writeText(sql).then(() => {
+      alert('SQL de la tabla ' + SUPABASE_TABLE + ' copiado al portapapeles.');
+    }).catch(() => {
+      prompt('Copiá este SQL para el SQL Editor de Supabase:', sql);
+    });
   }
 
   function getElapsedMs() {
@@ -1709,7 +1816,9 @@
         solicitantesGuardados: [...DEFAULT_SOLICITANTES],
         redondeoDefault: 'ceil15',
         pin: '2026',
-        cloudUrl: 'https://script.google.com/macros/s/AKfycbyc5W7njy3FAeTAHWtG1bLTwugVhhFfrujN5OR-LQzmLfpR766JJBdoa4FpV61zf20/exec'
+        supabaseUrl: 'https://ywarjucxdjekshwvxald.supabase.co',
+        supabaseAnonKey: '',
+        supabaseWorkspace: 'motosportire-tscl'
       };
     }
     if (!Array.isArray(state.admin.solicitantesGuardados)) {
@@ -1718,8 +1827,12 @@
     if (state.admin.solicitanteDefault && !state.admin.solicitantesGuardados.includes(state.admin.solicitanteDefault)) {
       state.admin.solicitantesGuardados.unshift(state.admin.solicitanteDefault);
     }
-    if (!state.admin.cloudUrl && !state.admin.cloudUrlCleared) {
-      state.admin.cloudUrl = 'https://script.google.com/macros/s/AKfycbyc5W7njy3FAeTAHWtG1bLTwugVhhFfrujN5OR-LQzmLfpR766JJBdoa4FpV61zf20/exec';
+    state.admin.supabaseUrl = normalizeSupabaseBaseUrl(state.admin.supabaseUrl || 'ywarjucxdjekshwvxald');
+    if (!state.admin.supabaseWorkspace) {
+      state.admin.supabaseWorkspace = 'motosportire-tscl';
+    }
+    if (typeof state.admin.supabaseAnonKey !== 'string') {
+      state.admin.supabaseAnonKey = '';
     }
   }
 
@@ -1854,9 +1967,7 @@
     document.getElementById('admSolicitanteDefault').value = state.admin.solicitanteDefault || 'Marlon Castillo';
     document.getElementById('admRedondeoDefault').value = state.admin.redondeoDefault || 'ceil15';
     document.getElementById('admPin').value = state.admin.pin || '';
-    if (document.getElementById('admCloudUrl')) {
-      document.getElementById('admCloudUrl').value = state.admin.cloudUrl || '';
-    }
+    populateSupabaseInputs();
     refreshJsonBox();
   }
 
