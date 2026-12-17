@@ -750,6 +750,7 @@
             <option value="Alajuela – Coyol">Alajuela – Coyol</option>
             <option value="San José – Pavas">San José – Pavas</option>
             <option value="General MOTOSPORTIRE">General MOTOSPORTIRE</option>
+            <option value="Teletrabajo">Teletrabajo</option>
           </select>
         </div>
         <div class="form-group">
@@ -847,6 +848,7 @@
           <option value="Alajuela – Coyol">Alajuela – Coyol</option>
           <option value="San José – Pavas">San José – Pavas</option>
           <option value="General MOTOSPORTIRE">General MOTOSPORTIRE</option>
+            <option value="Teletrabajo">Teletrabajo</option>
         </select>
       </div>
       <div class="form-group">
@@ -910,6 +912,220 @@
   const STORAGE_KEY = 'tscl_motosportire_timer_v8_gsites';
   const LOGO_DATA_URI = 'data:image/png;base64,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';
 
+  const SEED_VERSION = 'excel_2026_12_16_15_sesiones_v1';
+  const SEED_LOGS = [
+  {
+    "id": "SES-015",
+    "fecha": "2026-12-15",
+    "modalidad": "Remoto",
+    "sede": "San José – Pavas",
+    "solicitante": "Ignacio",
+    "inicio": "11:23",
+    "fin": "11:37",
+    "tiempoHMS": "00:15:02",
+    "minutosReales": 0.0,
+    "horasFacturables": 0.15,
+    "detalle": "Instalacion de firma de correo y configuración de Oulook clasicc",
+    "comentario": "Sin comentario adicional registrado."
+  },
+  {
+    "id": "SES-014",
+    "fecha": "2026-12-14",
+    "modalidad": "Remoto",
+    "sede": "San José – Pavas",
+    "solicitante": "Jean Carlos",
+    "inicio": "11:50",
+    "fin": "14:37",
+    "tiempoHMS": "02:47:02",
+    "minutosReales": 120.0,
+    "horasFacturables": 1.5,
+    "detalle": "Revisión telefonía ip no se escucha en pavas",
+    "comentario": "Se validaron los firewalls Ruijie Reyee RG-EG105GW-X en ambas sucursales (ambos con IP pública fija) y las reglas de NAT / mapeo de puertos hacia la PBX (192.168.100.245), confirmando apertura correcta de puertos SIP (5060, 5000-5020, 8089) y rango de audio RTP (10000-20000 UDP). Se verificó el estado de registro de extensiones en la central telefónica (Grandstream UCM) y las pruebas de llamadas entre sucursales y extensiones externas. Diagnóstico y hallazgo técnico:La comunicación de voz entre sucursales y entre extensiones ubicadas en redes con distinta IP pública opera con normalidad.El incidente de audio unidireccional/sin audio se aisló exclusivamente en llamadas entre extensiones remotas que comparten la misma IP pública de salida (cruce de tráfico NAT/RTP en el mismo firewall hacia la PBX externa)."
+  },
+  {
+    "id": "SES-013",
+    "fecha": "2026-12-10",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Randall",
+    "inicio": "08:21",
+    "fin": "09:18",
+    "tiempoHMS": "00:56:52",
+    "minutosReales": 56.9,
+    "horasFacturables": 1.0,
+    "detalle": "Activacion de nuevo de logosoft",
+    "comentario": "se esta autoborrando el ejecutable puntoventas7.exe o alguna tarea programada de Logosoft) volvió a ejecutarse: Al detectar que el contrato/licencia de actualización está vencido"
+  },
+  {
+    "id": "SES-012",
+    "fecha": "2026-12-09",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Marlon Castillo",
+    "inicio": "16:23",
+    "fin": "17:05",
+    "tiempoHMS": "00:37:02",
+    "minutosReales": 0.0,
+    "horasFacturables": 0.37,
+    "detalle": "Instalación de Accesos a odo y Chatwoot a equipo de Aldana",
+    "comentario": "quedaron en chrome, edge, firefox, opera todos al lado izquierdo arriba"
+  },
+  {
+    "id": "SES-011",
+    "fecha": "2026-12-08",
+    "modalidad": "Remoto",
+    "sede": "Teletrabajo",
+    "solicitante": "Marlon Castillo",
+    "inicio": "11:30",
+    "fin": "01:35",
+    "tiempoHMS": "02:00:03",
+    "minutosReales": 0.1,
+    "horasFacturables": 2.0,
+    "detalle": "Continuacion de migracion de pagina web.",
+    "comentario": "Resumen de migración: motosportire.cr La migración del sitio web y servicios de Motosportire desde la infraestructura anterior (administrada con Harold) hacia Odoo.sh y las cuentas oficiales de Marlon avanza según lo previsto, manteniendo la operación activa sin interrupciones. Estado actual (martes 8 de diciembre de 2026) Hosting y base de datos: el sitio web se migró al nuevo servidor en Odoo.sh y se cargó la base de datos completa. El cambio de apuntado final hacia el nuevo entorno está programado para mañana. Dominio (dominios.cr): la administración del dominio motosportire.cr se transfirió a la cuenta marlon@. DNS y Cloudflare: la cuenta oficial de Cloudflare pasa a ser la de Marlon (marlon@). Allí se encuentran configurados los registros DNS de motosportire.cr y el dominio ya apunta a esa cuenta. Cuenta de respaldo (Harold): la cuenta anterior entregada por Harold permanece activa únicamente como respaldo temporal hasta mañana, con la misma configuración para evitar caídas en el sitio web o el correo electrónico mientras propagan las cachés DNS (aproximadamente 24 horas). Próximos pasos Elemento Acción pendiente Programación Cuenta de respaldo (Harold) Retirar el dominio de la cuenta anterior tras completar la ventana de propagación DNS Miércoles 9 de diciembre de 2026, después de las 4:00 p.m. Apuntado de hosting (Odoo.sh) Ajustar el apuntado final hacia el servidor en Odoo.sh Miércoles 9 de diciembre de 2026"
+  },
+  {
+    "id": "SES-010",
+    "fecha": "2026-12-04",
+    "modalidad": "Remoto",
+    "sede": "Teletrabajo",
+    "solicitante": "Marlon Castillo",
+    "inicio": "04:30",
+    "fin": "05:30",
+    "tiempoHMS": "01:00:02",
+    "minutosReales": 0.0,
+    "horasFacturables": 1.0,
+    "detalle": "Reunion con Harold y Andres para organizar migracion de pagina web",
+    "comentario": "Se canaliza recursos necesarios para lograr hacer una migración limpia."
+  },
+  {
+    "id": "SES-009",
+    "fecha": "2026-12-08",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Karol",
+    "inicio": "12:00",
+    "fin": "12:30",
+    "tiempoHMS": "00:30:01",
+    "minutosReales": 0.3,
+    "horasFacturables": 0.3,
+    "detalle": "Revision de Reloj Marcador",
+    "comentario": "Se genera conexion a reloj de pavas se aprovecha y se genera una copia de la bd de los reloj y todo queda funcionando correctamente."
+  },
+  {
+    "id": "SES-008",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Randall",
+    "inicio": "14:22",
+    "fin": "15:18",
+    "tiempoHMS": "00:55:51",
+    "minutosReales": 55.9,
+    "horasFacturables": 0.93,
+    "detalle": "Revision de sistema de logosoft",
+    "comentario": "Se restauraron las librerías .dll desde los archivos .old en C:\\PuntoVentas7 (tras actualización detenida por estado de contrato), se respaldó PuntoVentas.exe.config (PuntoVentas.exe.config.antes_ef) y se eliminó la referencia al proveedor de Firebird inexistente en Entity Framework. Se comprobó que PuntoVentas.exe abre correctamente, inicia sesión y carga los datos sin errores."
+  },
+  {
+    "id": "SES-007",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Marlon Castillo",
+    "inicio": "13:45",
+    "fin": "14:01",
+    "tiempoHMS": "00:15:36",
+    "minutosReales": 15.6,
+    "horasFacturables": 0.15,
+    "detalle": "Revisión de firma de correo",
+    "comentario": "Se reconfgura firma de correo con una copia en c para que no sea borrado por temporales"
+  },
+  {
+    "id": "SES-006",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Marlon Castillo",
+    "inicio": "13:01",
+    "fin": "13:37",
+    "tiempoHMS": "00:36:04",
+    "minutosReales": 36.1,
+    "horasFacturables": 0.6,
+    "detalle": "Crear carpeta compartida *Contabilidad y Finanzas de MOTOSPORTIRE- adicional Asistencia Contable – Karol",
+    "comentario": "Debe compartirse exclusivamente con las siguientes cuentas: - administrativo@motosportire.cr - marlon@motosportire.cr - yojan@motosportire.cr"
+  },
+  {
+    "id": "SES-005",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Randall",
+    "inicio": "12:06",
+    "fin": "13:00",
+    "tiempoHMS": "00:54:13",
+    "minutosReales": 54.2,
+    "horasFacturables": 0.9,
+    "detalle": "Revision de sistema de logosoft se respaldo BD de sql express y queda pendiente continuar el servicio",
+    "comentario": "Sin comentario adicional registrado."
+  },
+  {
+    "id": "SES-004",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Randall",
+    "inicio": "09:55",
+    "fin": "10:30",
+    "tiempoHMS": "00:35:02",
+    "minutosReales": 0.0,
+    "horasFacturables": 0.35,
+    "detalle": "Revision de sistema de logosoft",
+    "comentario": "No se logra ver el servicio el compañero esta ocupado."
+  },
+  {
+    "id": "SES-003",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "Alajuela – Coyol",
+    "solicitante": "Marlon Castillo",
+    "inicio": "09:36",
+    "fin": "09:54",
+    "tiempoHMS": "00:17:44",
+    "minutosReales": 17.7,
+    "horasFacturables": 0.3,
+    "detalle": "Crear carpeta compartida *Contabilidad y Finanzas de MOTOSPORTIRE",
+    "comentario": "Se llama en repetidas ocasiones a Karol sin contestación alguna"
+  },
+  {
+    "id": "SES-002",
+    "fecha": "2026-12-03",
+    "modalidad": "Remoto",
+    "sede": "San José – Pavas",
+    "solicitante": "Ariel",
+    "inicio": "08:30",
+    "fin": "09:32",
+    "tiempoHMS": "01:02:18",
+    "minutosReales": 62.3,
+    "horasFacturables": 1.0,
+    "detalle": "Revisión de impresión por wifi",
+    "comentario": "Se agrega ip fija a la impresora"
+  },
+  {
+    "id": "SES-001",
+    "fecha": "2026-12-02",
+    "modalidad": "Remoto",
+    "sede": "San José – Pavas",
+    "solicitante": "Ariel",
+    "inicio": "16:46",
+    "fin": "16:58",
+    "tiempoHMS": "00:12:00",
+    "minutosReales": 0.1,
+    "horasFacturables": 0.15,
+    "detalle": "Revision de impresion y escaneo",
+    "comentario": "Cola de impresión en error"
+  }
+];
+
   let state = {
     running: false,
     startEpoch: null,
@@ -918,7 +1134,7 @@
     draftComment: '',
     draftDetalle: '',
     bolsaHoras: 8.0,
-    logs: []
+    logs: SEED_LOGS.map(x => ({ ...x }))
   };
   let intervalId = null;
 
@@ -973,7 +1189,15 @@
     }
     updateUI();
     renderLogs();
-    if (getCloudUrl()) {
+    if (state.seedVersion !== SEED_VERSION) {
+      state.seedVersion = SEED_VERSION;
+      state.bolsaHoras = 8.0;
+      state.logs = SEED_LOGS.map(x => ({ ...x }));
+      saveState(true);
+      if (getCloudUrl()) {
+        pushStateToCloud(false);
+      }
+    } else if (getCloudUrl()) {
       pullStateFromCloud(false);
     }
   }
@@ -2109,7 +2333,8 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
   const DEFAULT_SEDES = [
     'Alajuela – Coyol',
     'San José – Pavas',
-    'General MOTOSPORTIRE'
+    'General MOTOSPORTIRE',
+    'Teletrabajo'
   ];
   const DEFAULT_MODALIDADES = [
     'Remoto',
@@ -2120,7 +2345,7 @@ create policy "allow_anon_all_${SUPABASE_TABLE}" on public.${SUPABASE_TABLE}
 
   let adminUnlocked = false;
 
-  const DEFAULT_SOLICITANTES = ['Marlon Castillo', 'Yojan'];
+  const DEFAULT_SOLICITANTES = ["Marlon Castillo", "Randall", "Ariel", "Karol", "Jean Carlos", "Ignacio", "Yojan"];
 
   function ensureAdminDefaults() {
     if (!state.admin) {
